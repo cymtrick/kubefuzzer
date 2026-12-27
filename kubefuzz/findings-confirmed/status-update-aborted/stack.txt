@@ -1,0 +1,2 @@
+after admit+sync: kubelet has no status for pod 50ade8d1-dbe6-7c8c-d1b9-54d244a23321 (admitted or rejected pods must have one)
+

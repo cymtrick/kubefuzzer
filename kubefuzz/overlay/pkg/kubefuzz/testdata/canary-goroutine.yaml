@@ -1,0 +1,10 @@
+# Only crashes with --canary: a panic in a background goroutine, which kills
+# the whole process - proves isolation still reports it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: canary-goroutine
+spec:
+  containers:
+  - name: kfcanary-goroutine
+    image: busybox:1.36

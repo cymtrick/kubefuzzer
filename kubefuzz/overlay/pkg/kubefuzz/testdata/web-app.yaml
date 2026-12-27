@@ -1,0 +1,86 @@
+# A typical app: ConfigMap + Secret + Deployment using env, envFrom,
+# volumes, probes, lifecycle hooks, security context and an init container.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+data:
+  LOG_LEVEL: debug
+  app.properties: |
+    greeting=hello
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: web-secret
+type: Opaque
+stringData:
+  password: s3cr3t
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+      annotations: {prometheus.io/scrape: "true"}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 2000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+      - name: migrate
+        image: busybox:1.36
+        command: ["sh", "-c", "echo migrating $(DB_HOST)"]
+        env:
+        - {name: DB_HOST, value: db.default.svc}
+      containers:
+      - name: web
+        image: ghcr.io/example/web:2.1.0
+        args: ["--level=$(LOG_LEVEL)"]
+        ports:
+        - {name: http, containerPort: 8080}
+        env:
+        - name: PASSWORD
+          valueFrom:
+            secretKeyRef: {name: web-secret, key: password}
+        - name: POD_IP
+          valueFrom:
+            fieldRef: {fieldPath: status.podIP}
+        - name: MEM_LIMIT
+          valueFrom:
+            resourceFieldRef: {resource: limits.memory, divisor: 1Mi}
+        envFrom:
+        - configMapRef: {name: web-config}
+        volumeMounts:
+        - {name: config, mountPath: /etc/web}
+        - {name: cache, mountPath: /cache}
+        - {name: data, mountPath: /data, subPathExpr: $(POD_IP)}
+        readinessProbe:
+          httpGet: {path: /healthz, port: http}
+        livenessProbe:
+          tcpSocket: {port: 8080}
+        lifecycle:
+          preStop:
+            exec: {command: ["sh", "-c", "sleep 1"]}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: ["ALL"]}
+        resources:
+          requests: {cpu: 250m, memory: 256Mi}
+          limits: {memory: 512Mi}
+      volumes:
+      - name: config
+        configMap: {name: web-config}
+      - name: cache
+        emptyDir: {sizeLimit: 1Gi}
+      - name: data
+        emptyDir: {}

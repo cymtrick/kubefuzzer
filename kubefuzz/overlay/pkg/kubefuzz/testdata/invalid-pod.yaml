@@ -1,0 +1,11 @@
+# Mistakes the apiserver catches before the kubelet ever sees the pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: Broken_Name
+spec:
+  containers:
+  - name: app
+    image: ""
+    resources:
+      requests: {cpu: "-1"}

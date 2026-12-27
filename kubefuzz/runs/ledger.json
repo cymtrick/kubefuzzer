@@ -1,0 +1,18 @@
+{
+  "v1.37.2 invariant-violation-5d5037ad25a4-known": {
+    "cluster": "v1.37.0",
+    "date": "2026-12-27",
+    "evidence": "runs/campaign-first-status/evidence/invariant-violation-5d5037ad25a4-known/replay-1/invariant-violation-5d5037ad25a4-known_input-12f3de4acdfe.bin",
+    "inputs": [
+      "runs/campaign-first-status/findings/invariant-violation-5d5037ad25a4-known/input-12f3de4acdfe.bin",
+      "runs/campaign-first-status/findings/invariant-violation-5d5037ad25a4-known/input-4a6ebb13548d.bin",
+      "runs/campaign-first-status/findings/invariant-violation-5d5037ad25a4-known/input-60fe618d1ff0.bin"
+    ],
+    "known": "kubernetes/kubernetes#145407",
+    "message": "after admit+sync: kubelet has no status for pod 50ade8d1-dbe6-7c8c-d1b9-54d244a23321 (admitted or rejected pods must have one)",
+    "reason": "kubernetes/kubernetes#145407: no-status seen on the cluster; the control pod was fine",
+    "step": "",
+    "topFrame": "",
+    "verdict": "KNOWN"
+  }
+}

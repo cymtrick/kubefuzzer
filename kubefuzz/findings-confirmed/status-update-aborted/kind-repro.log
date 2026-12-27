@@ -1,0 +1,157 @@
+# kind repro 2026-11-07T17:45:50Z
+Server Version: v1.37.0
+containerd github.com/containerd/containerd/v2 v2.3.4 db8809540e1a7a9da5d518876894933ff55692ab
+
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Pod","metadata":{"annotations":{},"name":"ghost-demo","namespace":"default"},"spec":{"containers":[{"command":["sh","-c","sleep 90"],"image":"busybox:1.36","name":"app"}],"restartPolicy":"Never"}}
+  creationTimestamp: "2026-11-07T17:40:23Z"
+  deletionGracePeriodSeconds: 30
+  deletionTimestamp: "2026-11-07T17:43:28Z"
+  generation: 2
+  name: ghost-demo
+  namespace: default
+  resourceVersion: "850"
+  uid: 5eb36067-9b80-4e4e-a0f1-24dd52ebfcf0
+spec:
+  containers:
+  - command:
+    - sh
+    - -c
+    - sleep 90
+    image: busybox:1.36
+    imagePullPolicy: IfNotPresent
+    name: app
+    resources: {}
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-kk85b
+      readOnly: true
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  nodeName: ghost-control-plane
+  preemptionPolicy: PreemptLowerPriority
+  priority: 0
+  restartPolicy: Never
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  terminationGracePeriodSeconds: 30
+  tolerations:
+  - effect: NoExecute
+    key: node.kubernetes.io/not-ready
+    operator: Exists
+    tolerationSeconds: 300
+  - effect: NoExecute
+    key: node.kubernetes.io/unreachable
+    operator: Exists
+    tolerationSeconds: 300
+  volumes:
+  - name: kube-api-access-kk85b
+    projected:
+      defaultMode: 420
+      sources:
+      - serviceAccountToken:
+          expirationSeconds: 3607
+          path: token
+      - configMap:
+          items:
+          - key: ca.crt
+            path: ca.crt
+          name: kube-root-ca.crt
+      - downwardAPI:
+          items:
+          - fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.namespace
+            path: namespace
+status:
+  conditions:
+  - lastProbeTime: null
+    lastTransitionTime: "2026-11-07T17:40:25Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodReadyToStartContainers
+  - lastProbeTime: null
+    lastTransitionTime: "2026-11-07T17:40:23Z"
+    observedGeneration: 1
+    status: "True"
+    type: Initialized
+  - lastProbeTime: null
+    lastTransitionTime: "2026-11-07T17:40:30Z"
+    observedGeneration: 1
+    status: "True"
+    type: Ready
+  - lastProbeTime: null
+    lastTransitionTime: "2026-11-07T17:40:30Z"
+    observedGeneration: 1
+    status: "True"
+    type: ContainersReady
+  - lastProbeTime: null
+    lastTransitionTime: "2026-11-07T17:40:23Z"
+    observedGeneration: 1
+    status: "True"
+    type: PodScheduled
+  containerStatuses:
+  - containerID: containerd://465dd0f69072999a952986414ce88bec8005d863705eda1a72ffac40e41e2013
+    image: docker.io/library/busybox:1.36
+    imageID: docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+    lastState: {}
+    name: app
+    ready: true
+    resources: {}
+    restartCount: 0
+    started: true
+    state:
+      running:
+        startedAt: "2026-11-07T17:40:30Z"
+    user:
+      linux:
+        gid: 0
+        supplementalGroups:
+        - 0
+        - 10
+        uid: 0
+    volumeMounts:
+    - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      name: kube-api-access-kk85b
+      readOnly: true
+      recursiveReadOnly: Disabled
+  hostIP: 172.20.0.2
+  hostIPs:
+  - ip: 172.20.0.2
+  initContainerStatuses:
+  - image: busybox:1.36
+    imageID: ""
+    lastState: {}
+    name: ghost
+    ready: false
+    restartCount: 0
+    state:
+      waiting:
+        reason: PodInitializing
+  observedGeneration: 1
+  phase: Running
+  podIP: 10.244.0.5
+  podIPs:
+  - ip: 10.244.0.5
+  qosClass: BestEffort
+  resources: {}
+  startTime: "2026-11-07T17:40:23Z"
+
+Nov 07 17:40:40 ghost-control-plane kubelet[2249]: E1107 17:40:40.463853    2249 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:42:00 ghost-control-plane kubelet[2249]: E1107 17:42:00.548894    2249 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:42:01 ghost-control-plane kubelet[2249]: E1107 17:42:01.553156    2249 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:42:01 ghost-control-plane kubelet[2249]: E1107 17:42:01.694508    2249 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:42:02 ghost-control-plane kubelet[2249]: E1107 17:42:02.558246    2249 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:42:02 ghost-control-plane kubelet[2249]: E1107 17:42:02.561479    2249 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:44:41 ghost-control-plane kubelet[2588]: E1107 17:44:41.479581    2588 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:44:41 ghost-control-plane kubelet[2588]: E1107 17:44:41.539655    2588 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:44:41 ghost-control-plane kubelet[2588]: E1107 17:44:41.662450    2588 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"
+Nov 07 17:44:41 ghost-control-plane kubelet[2588]: E1107 17:44:41.665148    2588 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: ghost" pod="default/ghost-demo"

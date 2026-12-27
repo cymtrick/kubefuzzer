@@ -1,0 +1,55 @@
+{
+  "input": {
+    "label": "fuzz default/nginx",
+    "origin": "fuzz",
+    "rejected": false,
+    "apiValid": true
+  },
+  "ran": true,
+  "result": {
+    "steps": [
+      {
+        "name": "admit+sync",
+        "durationNs": 6439042,
+        "runningContainers": 1
+      },
+      {
+        "name": "resync",
+        "durationNs": 191333,
+        "runningContainers": 1
+      },
+      {
+        "name": "status",
+        "durationNs": 46250,
+        "runningContainers": 1
+      },
+      {
+        "name": "update",
+        "durationNs": 1166083,
+        "runningContainers": 1
+      },
+      {
+        "name": "delete",
+        "durationNs": 461083,
+        "runningContainers": 0
+      },
+      {
+        "name": "cleanup",
+        "durationNs": 821500,
+        "runningContainers": 0
+      }
+    ],
+    "admitted": true,
+    "invariants": [
+      "after admit+sync: kubelet has no status for pod 50ade8d1-dbe6-7c8c-d1b9-54d244a23321 (admitted or rejected pods must have one)"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "invariant-violation",
+      "message": "after admit+sync: kubelet has no status for pod 50ade8d1-dbe6-7c8c-d1b9-54d244a23321 (admitted or rejected pods must have one)",
+      "signature": "5d5037ad25a4"
+    }
+  ],
+  "durationMs": 12
+}

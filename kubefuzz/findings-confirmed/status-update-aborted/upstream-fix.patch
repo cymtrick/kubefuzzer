@@ -1,0 +1,71 @@
+--- a/pkg/kubelet/status/status_manager.go
++++ b/pkg/kubelet/status/status_manager.go
+@@ -1019,13 +1019,16 @@
+ 		}
+ 	}
+ 
+-	for i, oldStatus := range oldStatuses.InitContainerStatuses {
+-		initContainer, ok := kubeutil.GetContainerByIndex(podSpec.InitContainers, oldStatuses.InitContainerStatuses, i)
+-		if !ok {
+-			return fmt.Errorf("found mismatch between pod spec and status, container: %v", oldStatus.Name)
++	for _, oldStatus := range oldStatuses.InitContainerStatuses {
++		// The API server accepts statuses of containers that are not in the spec.
++		// Rejecting the update because of one would block all later updates too,
++		// since the old status would never be replaced.
++		idx := slices.IndexFunc(podSpec.InitContainers, func(c v1.Container) bool { return c.Name == oldStatus.Name })
++		if idx < 0 {
++			continue
+ 		}
+ 		// Skip any restartable init container as it always is allowed to restart
+-		if podutil.IsRestartableInitContainer(&initContainer) {
++		if podutil.IsRestartableInitContainer(&podSpec.InitContainers[idx]) {
+ 			continue
+ 		}
+ 		// Skip any container that wasn't terminated
+--- a/pkg/kubelet/status/status_manager_test.go
++++ b/pkg/kubelet/status/status_manager_test.go
+@@ -4277,3 +4277,44 @@
+ 	}
+ 	assert.Equal(t, []string{"main"}, names)
+ }
++
++func TestInitContainerStatusNotMatchingSpec(t *testing.T) {
++	terminated := v1.ContainerState{Terminated: &v1.ContainerStateTerminated{}}
++	running := v1.ContainerState{Running: &v1.ContainerStateRunning{}}
++
++	testCases := []struct {
++		name         string
++		oldStatuses  []v1.ContainerStatus
++		newStatuses  []v1.ContainerStatus
++		expectUpdate bool
++	}{
++		{
++			name:         "status of an unknown init container is ignored",
++			oldStatuses:  []v1.ContainerStatus{{Name: "unknown", State: terminated}},
++			newStatuses:  []v1.ContainerStatus{{Name: "init", State: running}},
++			expectUpdate: true,
++		},
++		{
++			name:         "illegal transition is still rejected after an unknown init container",
++			oldStatuses:  []v1.ContainerStatus{{Name: "unknown"}, {Name: "init", State: terminated}},
++			newStatuses:  []v1.ContainerStatus{{Name: "init", State: running}},
++			expectUpdate: false,
++		},
++	}
++	for _, tc := range testCases {
++		t.Run(tc.name, func(t *testing.T) {
++			logger, _ := ktesting.NewTestContext(t)
++			m := newTestManager(&fake.Clientset{})
++			pod := getTestPod()
++			pod.Spec.RestartPolicy = v1.RestartPolicyNever
++			pod.Spec.InitContainers = []v1.Container{{Name: "init"}}
++			pod.Status.InitContainerStatuses = tc.oldStatuses
++
++			m.SetPodStatus(logger, pod, v1.PodStatus{Phase: v1.PodPending, InitContainerStatuses: tc.newStatuses})
++
++			if _, updated := m.GetPodStatus(pod.UID); updated != tc.expectUpdate {
++				t.Errorf("expected status update accepted: %v, got: %v", tc.expectUpdate, updated)
++			}
++		})
++	}
++}

@@ -1,0 +1,16 @@
+STUCK        findings-confirmed/status-update-aborted/fuzzer-input.bin  (1/2 pods started, 55.2s)
+    nginx/nginx: containerd runs f8e68798a47a, the API does not list it
+    nginx: still Terminating 25s after its 5s grace period ended
+    the input holds bytes that are not UTF-8; they are sent as U+FFFD
+    nginx: still Pending and not Ready after 45s
+    kubelet dropped 7 status updates: E1227 05:46:55.626513    4712 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: " pod="sim-8350391-1/nginx"
+    evidence: runs/sim-20261227-111631/status-update-aborted_fuzzer-input.bin
+    in-process harness: INVARIANT after admit+sync: kubelet has no status for pod 50ade8d1-dbe6-7c8c-d1b9-54d244a23321 (admitted or rejected pods must have one)
+STUCK        runs/make-check/artifacts/crash-6043242571fc8fda92ab78e2bb0478ded998efba  (0/1 pods started, 79.7s)
+    web-kf7q2: still Terminating 25s after its 5s grace period ended
+    web-kf7q2: still Pending and not Ready after 45s
+    kubelet dropped 5 status updates: E1227 05:48:17.125450    6201 status_manager.go:953] "Status update on pod aborted" err="found mismatch between pod spec and status, container: " pod="sim-8350447-2/web-kf7q2"
+    evidence: runs/sim-20261227-111631/artifacts_crash-6043242571fc8fda92ab78e2bb0478ded998efba
+    in-process harness: INVARIANT after admit+sync: kubelet has no status for pod f9a5a84b-af61-b117-e355-ae75128e1d9d (admitted or rejected pods must have one)
+
+2 STUCK

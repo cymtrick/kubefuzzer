@@ -1,0 +1,10 @@
+third_party/
+build/
+runs/*/corpus/
+findings/
+runs/*/fuzz-*.log
+runs/*/evidence/
+runs/*/fuzz.log
+runs/sim-*/
+__pycache__/
+.DS_Store

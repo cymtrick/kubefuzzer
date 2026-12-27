@@ -1,0 +1,9 @@
+# Only crashes with --canary: proves the checker reports nil dereferences.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: canary
+spec:
+  containers:
+  - name: kfcanary
+    image: busybox:1.36

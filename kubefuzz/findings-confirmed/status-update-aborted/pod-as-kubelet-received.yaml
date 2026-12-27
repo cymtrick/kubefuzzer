@@ -1,0 +1,55 @@
+metadata:
+  annotations:
+    kubernetes-io/config.seen: "2026-11-07T12:54:13.992019+01:00"
+    kubernetes-io/config.source: api
+    kubernetes.io/config.seen: "2026-11-07T13:22:13.097512+01:00"
+    kubernetes.io/config.source: api
+  creationTimestamp: "2026-11-07T11:54:12Z"
+  labels:
+    k: nginx
+  name: nginx
+  namespace: default
+  resourceVersion: "1"
+  uid: 50ade8d1-dbe6-7c8c-d1b9-54d244a23321
+spec:
+  containers:
+  - image: nginx:1.27
+    imagePullPolicy: IfNotPresent
+    name: nginx
+    ports:
+    - containerPort: 80
+      name: p
+      protocol: TCP
+    resources:
+      limits:
+        cpu: 500m
+        memory: 128Mi
+      requests:
+        cpu: 500m
+        memory: 128Mi
+    terminationMessagePath: /dev/termination-log
+    terminationMessagePolicy: File
+  dnsPolicy: ClusterFirst
+  enableServiceLinks: true
+  hostname: host
+  nodeName: kubefuzz-node
+  restartPolicy: Never
+  schedulerName: default-scheduler
+  securityContext: {}
+  serviceAccount: default
+  serviceAccountName: default
+  subdomain: sub
+  terminationGracePeriodSeconds: 30
+status:
+  initContainerStatuses:
+  - image: ""
+    imageID: ""
+    lastState:
+      waiting:
+        message: �������������������������������������������������������������������������������������������������������������������������
+    name: ""
+    ready: false
+    restartCount: 0
+    state: {}
+  phase: Pending
+  qosClass: Guaranteed
