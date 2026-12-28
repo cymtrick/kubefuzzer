@@ -80,6 +80,21 @@ Verified on kind v1.37.0: `findings-confirmed/status-update-aborted/fuzzer-input
 and the `runs/make-check` crash input both end as STUCK with "Status update on pod
 aborted" in the kubelet log.
 
+## API server fuzzing: every built-in type
+
+`docs/SPEC.md` describes the plan to fuzz all components, `docs/TASKS.md` its
+state. The first stage runs objects of 61 types through the API server's own
+create and update code, in-process:
+
+```sh
+make api-test                 # unit tests, and a planted panic must be found
+make api-fuzz TIME=60 JOBS=3  # one run, then exit
+```
+
+**Findings are private.** Both engines write to `private-findings/`, which git
+ignores, because a finding may be a vulnerability. Only numbers go to
+`runs/*-summary.md`. Report vulnerabilities through https://kubernetes.io/security.
+
 ## Verification engine: unattended fuzzing
 
 The fuzzer is fast but surrounds the kubelet with fakes. The simulation is real
@@ -89,7 +104,7 @@ but takes about a minute per input. `scripts/engine.py` puts them in a funnel:
 make engine TIME=3600 JOBS=2            # fuzz, triage, verify on kind, report
 make engine TIME=3600 STATUS=status     # also fuzz the pod status
 make engine-test                        # proves true and false findings are told apart
-scripts/engine.py verify runs/campaign-…   # only verify an existing campaign
+scripts/engine.py verify private-findings/campaign-…   # only verify an existing campaign
 scripts/engine.py run --no-cluster         # no Docker: fuzz and triage only
 scripts/engine.py ledger                   # everything verified so far
 ```
@@ -103,7 +118,7 @@ scripts/engine.py ledger                   # everything verified so far
 3. **Verify.** The input is replayed on kind and the *same* symptom must appear,
    twice. A control pod without the fuzzed status shows whether the spec alone
    is enough.
-4. **Report.** `runs/campaign-*/REPORT.md`, and `runs/ledger.json` so that a
+4. **Report.** `private-findings/campaign-*/REPORT.md`, and `ledger.json` there so that a
    finding is verified once per version.
 
 | Verdict | Meaning |

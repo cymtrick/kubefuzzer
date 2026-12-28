@@ -1,0 +1,341 @@
+# One small valid object per type. TestSeedsAreAccepted checks them.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: a, labels: {a: b}}
+data: {k: v}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: a, labels: {a: b}}
+type: Opaque
+data: {k: dg==}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: a}
+spec: {selector: {a: b}, ports: [{name: http, port: 80, targetPort: 8080}]}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: a}
+---
+apiVersion: v1
+kind: Endpoints
+metadata: {name: a}
+subsets: [{addresses: [{ip: 10.0.0.1}], ports: [{port: 80}]}]
+---
+apiVersion: v1
+kind: Event
+metadata: {name: a, namespace: default}
+involvedObject: {kind: Pod, name: a, namespace: default}
+reason: r
+type: Normal
+---
+apiVersion: v1
+kind: LimitRange
+metadata: {name: a}
+spec: {limits: [{type: Container, max: {cpu: "2"}, default: {cpu: "1"}}]}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: a}
+---
+apiVersion: v1
+kind: Node
+metadata: {name: a}
+spec: {podCIDR: 10.1.0.0/24, podCIDRs: [10.1.0.0/24], taints: [{key: a, effect: NoSchedule}]}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: a}
+spec: {capacity: {storage: 1Gi}, accessModes: [ReadWriteOnce], hostPath: {path: /tmp}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: a}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: a}
+spec:
+  containers: [{name: c, image: i, resources: {requests: {cpu: 1m}}, ports: [{containerPort: 80}]}]
+  volumes: [{name: v, emptyDir: {}}]
+---
+apiVersion: v1
+kind: PodTemplate
+metadata: {name: a}
+template: {metadata: {labels: {a: b}}, spec: {containers: [{name: c, image: i}]}}
+---
+apiVersion: v1
+kind: ReplicationController
+metadata: {name: a}
+spec: {replicas: 1, selector: {a: b}, template: {metadata: {labels: {a: b}}, spec: {containers: [{name: c, image: i}]}}}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: a}
+spec: {hard: {pods: "1"}}
+---
+apiVersion: apps/v1
+kind: ControllerRevision
+metadata: {name: a}
+revision: 1
+data: {a: 1}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: a}
+spec: {selector: {matchLabels: {a: b}}, template: {metadata: {labels: {a: b}}, spec: {containers: [{name: c, image: i}]}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: a}
+spec: {selector: {matchLabels: {a: b}}, template: {metadata: {labels: {a: b}}, spec: {containers: [{name: c, image: i}]}}}
+---
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata: {name: a}
+spec: {selector: {matchLabels: {a: b}}, template: {metadata: {labels: {a: b}}, spec: {containers: [{name: c, image: i}]}}}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: a}
+spec: {serviceName: s, selector: {matchLabels: {a: b}}, template: {metadata: {labels: {a: b}}, spec: {containers: [{name: c, image: i}]}}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: a}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: a}
+  maxReplicas: 3
+  metrics: [{type: Resource, resource: {name: cpu, target: {type: Utilization, averageUtilization: 50}}}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: a}
+spec: {schedule: "* * * * *", jobTemplate: {spec: {template: {spec: {restartPolicy: Never, containers: [{name: c, image: i}]}}}}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: a}
+spec: {template: {spec: {restartPolicy: Never, containers: [{name: c, image: i}]}}}
+---
+apiVersion: coordination.k8s.io/v1
+kind: Lease
+metadata: {name: a}
+spec: {holderIdentity: a, leaseDurationSeconds: 10}
+---
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata: {name: a}
+spec: {leaseName: a, binaryVersion: 1.37.0, emulationVersion: 1.37.0, strategy: OldestEmulationVersion}
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata: {name: a}
+addressType: IPv4
+endpoints: [{addresses: [10.0.0.1]}]
+ports: [{name: http, port: 80}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: a}
+spec: {rules: [{host: example.com, http: {paths: [{path: /, pathType: Prefix, backend: {service: {name: a, port: {number: 80}}}}]}}]}
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata: {name: a}
+spec: {controller: example.com/a}
+---
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata: {name: 10.0.0.1}
+spec: {parentRef: {resource: services, namespace: default, name: a}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: a}
+spec: {podSelector: {}, ingress: [{from: [{ipBlock: {cidr: 10.0.0.0/8, except: [10.1.0.0/16]}}], ports: [{port: 80}]}]}
+---
+apiVersion: networking.k8s.io/v1
+kind: ServiceCIDR
+metadata: {name: a}
+spec: {cidrs: [10.0.0.0/24]}
+---
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata: {name: a}
+handler: runc
+overhead: {podFixed: {cpu: 1m}}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: a}
+spec: {minAvailable: 1, selector: {matchLabels: {a: b}}}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: a}
+rules: [{apiGroups: [""], resources: [pods], verbs: [get]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: a}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: a}
+subjects: [{kind: User, name: u, apiGroup: rbac.authorization.k8s.io}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: a}
+rules: [{apiGroups: [""], resources: [pods], verbs: [get]}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: a}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: a}
+subjects: [{kind: User, name: u, apiGroup: rbac.authorization.k8s.io}]
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: {name: a}
+value: 1
+---
+apiVersion: storage.k8s.io/v1
+kind: CSIDriver
+metadata: {name: a}
+spec: {attachRequired: false}
+---
+apiVersion: storage.k8s.io/v1
+kind: CSINode
+metadata: {name: a}
+spec: {drivers: [{name: d, nodeID: node, topologyKeys: [a]}]}
+---
+apiVersion: storage.k8s.io/v1
+kind: CSIStorageCapacity
+metadata: {name: a}
+storageClassName: a
+capacity: 1Gi
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: a}
+provisioner: example.com/a
+---
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttachment
+metadata: {name: a}
+spec: {attacher: a, nodeName: node, source: {persistentVolumeName: p}}
+---
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttributesClass
+metadata: {name: a}
+driverName: d
+parameters: {a: b}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata: {name: a}
+webhooks:
+- {name: a.example.com, sideEffects: None, admissionReviewVersions: [v1], clientConfig: {url: "https://example.com/a"}, rules: [{operations: [CREATE], apiGroups: [""], apiVersions: [v1], resources: [pods]}]}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata: {name: a}
+webhooks:
+- {name: a.example.com, sideEffects: None, admissionReviewVersions: [v1], clientConfig: {service: {namespace: default, name: a}}, rules: [{operations: [CREATE], apiGroups: [""], apiVersions: [v1], resources: [pods]}]}
+---
+apiVersion: flowcontrol.apiserver.k8s.io/v1
+kind: FlowSchema
+metadata: {name: a}
+spec:
+  priorityLevelConfiguration: {name: a}
+  matchingPrecedence: 100
+  rules: [{subjects: [{kind: User, user: {name: u}}], resourceRules: [{verbs: [get], apiGroups: [""], resources: [pods], namespaces: ["*"]}]}]
+---
+apiVersion: flowcontrol.apiserver.k8s.io/v1
+kind: PriorityLevelConfiguration
+metadata: {name: a}
+spec: {type: Limited, limited: {nominalConcurrencyShares: 1, limitResponse: {type: Reject}}}
+---
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata: {name: a}
+spec: {selectors: [{cel: {expression: "device.driver == 'a'"}}]}
+---
+apiVersion: resource.k8s.io/v1
+kind: ResourceSlice
+metadata: {name: a}
+spec: {driver: a, nodeName: node, pool: {name: p, generation: 1, resourceSliceCount: 1}, devices: [{name: d}]}
+---
+apiVersion: resource.k8s.io/v1
+kind: DeviceTaintRule
+metadata: {name: a}
+spec: {deviceSelector: {driver: a}, taint: {key: a, effect: NoSchedule}}
+---
+apiVersion: resource.k8s.io/v1alpha3
+kind: ResourcePoolStatusRequest
+metadata: {name: a}
+spec: {driver: a}
+---
+apiVersion: scheduling.k8s.io/v1beta1
+kind: Workload
+metadata: {name: a}
+spec: {podGroupTemplates: [{name: g, schedulingPolicy: {basic: {}}}]}
+---
+apiVersion: scheduling.k8s.io/v1beta1
+kind: PodGroup
+metadata: {name: a}
+spec: {schedulingPolicy: {basic: {}}}
+---
+apiVersion: scheduling.k8s.io/v1alpha3
+kind: CompositePodGroup
+metadata: {name: a}
+spec: {workloadRef: {workloadName: w, templateName: t}, schedulingPolicy: {basic: {}}}
+---
+apiVersion: lifecycle.k8s.io/v1alpha1
+kind: EvictionRequest
+metadata: {name: a}
+spec: {target: {pod: {name: a, uid: 3d533b33-e8ac-49be-88aa-ef879dd31996}}, requester: example.com/a, intent: Eviction}
+---
+apiVersion: storagemigration.k8s.io/v1beta1
+kind: StorageVersionMigration
+metadata: {name: a}
+spec: {resource: {group: "", resource: secrets}}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata: {name: apps.deployments}
+---
+apiVersion: certificates.k8s.io/v1beta1
+kind: ClusterTrustBundle
+metadata: {name: a}
+spec:
+  trustBundle: |
+    -----BEGIN CERTIFICATE-----
+    MIIBMDCB46ADAgECAhRgqk/LSPCcYxgDfqrOIL+BepJ96DAFBgMrZXAwDTELMAkG
+    A1UEAwwCY2EwIBcNMjYxMjI3MTAzMTI0WhgPMjEyNjEyMDMxMDMxMjRaMA0xCzAJ
+    BgNVBAMMAmNhMCowBQYDK2VwAyEAyOlYK3SDzz/piGMv9DIJT2AUpJieNPpsJJ0D
+    G4K7cAmjUzBRMB0GA1UdDgQWBBSSxd4+ggT1exQvd35hKACVwmUgADAfBgNVHSME
+    GDAWgBSSxd4+ggT1exQvd35hKACVwmUgADAPBgNVHRMBAf8EBTADAQH/MAUGAytl
+    cANBAMNoLTknc3KyYyMjVl8rE/AaUO8n6gkGGX/DIDATPmsav5izBmwCVmczgY3m
+    v30M5m83Q4A/apLQlNqGKHhOjQs=
+    -----END CERTIFICATE-----
+---
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata: {name: a}
+spec: {signerName: example.com/a, usages: [client auth], request: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURSBSRVFVRVNULS0tLS0KTUlHTE1EOENBUUF3RERFS01BZ0dBMVVFQXd3QllUQXFNQVVHQXl0bGNBTWhBTW11N0tSbDFYRk5ybEc1bkF6SwpDUjdueERyamhoa2VGaXhDMUZmZ3grazlvQUF3QlFZREsyVndBMEVBUEh5RUQwNWovcjViWHRQUWFnT1FrbVhHCkR3QU1Rb2hJUTBEWnFwYUtzeURBc3FHeGg2d1J3SnJnM1dkdTVRMVJKN0tmYTVDTUlTYk1tMnR2VGhKOEFBPT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUgUkVRVUVTVC0tLS0tCg==}
+---
+apiVersion: certificates.k8s.io/v1
+kind: PodCertificateRequest
+metadata: {name: a}
+spec:
+  signerName: example.com/a
+  podName: a
+  podUID: 3d533b33-e8ac-49be-88aa-ef879dd31996
+  serviceAccountName: a
+  serviceAccountUID: 3d533b33-e8ac-49be-88aa-ef879dd31996
+  nodeName: a
+  nodeUID: 3d533b33-e8ac-49be-88aa-ef879dd31996
+  stubPKCS10Request: MIGLMD8CAQAwDDEKMAgGA1UEAwwBYTAqMAUGAytlcAMhAMmu7KRl1XFNrlG5nAzKCR7nxDrjhhkeFixC1Ffgx+k9oAAwBQYDK2VwA0EAPHyED05j/r5bXtPQagOQkmXGDwAMQohIQ0DZqpaKsyDAsqGxh6wRwJrg3Wdu5Q1RJ7Kfa5CMISbMm2tvThJ8AA==

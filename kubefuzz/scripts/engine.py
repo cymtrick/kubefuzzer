@@ -12,7 +12,7 @@ The funnel, from fast and approximate to slow and real:
   2. triage   one entry per unique signature; must reproduce twice in-process.
   3. verify   replay on a kind cluster (about a minute each) and look for the
               SAME symptom, next to a control pod.
-Verdicts are kept in runs/ledger.json, so a finding is verified only once per
+Verdicts are kept in private-findings/ledger.json, so a finding is verified only once per
 Kubernetes version.
 
 Exit code: 0 = nothing new, 1 = CONFIRMED or OTHER SYMPTOM, 2 = something could
@@ -48,7 +48,8 @@ import sim
 ROOT = sim.ROOT
 TOOL = ROOT / "build/kubefuzz"
 FUZZER = ROOT / "build/kubefuzz-lpm"
-LEDGER = ROOT / "runs/ledger.json"
+PRIVATE = ROOT / "private-findings"  # ignored by git: a finding may be a vulnerability
+LEDGER = PRIVATE / "ledger.json"
 MIN_FREE_GB = 2.0   # stop fuzzing below this
 KUBE_HARNESS = "v1.37.2"
 ORDER = ("CONFIRMED", "OTHER SYMPTOM", "KNOWN", "INCONCLUSIVE", "FLAKY", "NOT REPRODUCED", "UNREACHABLE")
@@ -361,12 +362,29 @@ def verify(entry, outdir, canary=False):
     return "UNREACHABLE", "the apiserver refused it: " + refused, ""
 
 
+def private_dir():
+    """The folder for anything that may be a security issue."""
+    PRIVATE.mkdir(mode=0o700, exist_ok=True)
+    PRIVATE.chmod(0o700)
+    if sim.run(["git", "-C", str(ROOT), "check-ignore", "-q", str(PRIVATE / "x")]).returncode == 1:
+        raise sim.InfraError("private-findings/ is not ignored by git; add it to .gitignore first")
+    return PRIVATE
+
+
+def write_summary(name, lines):
+    """The only output that may be committed: numbers, no details."""
+    path = ROOT / "runs" / f"{name}-summary.md"
+    path.write_text("\n".join([f"# {name}", "", *lines, "",
+                               "Details are in `private-findings/`, which is not in git (docs/SPEC.md)."]) + "\n")
+    return path
+
+
 def load_ledger():
     return json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
 
 
 def store(ledger):
-    LEDGER.parent.mkdir(exist_ok=True)
+    private_dir()
     tmp = LEDGER.with_suffix(".tmp")
     tmp.write_text(json.dumps(ledger, indent=2, sort_keys=True))
     tmp.replace(LEDGER)
@@ -429,6 +447,9 @@ def write_report(out, stats, results):
         lines.append("| - | no findings | | |")
     (out / "REPORT.md").write_text("\n".join(lines) + "\n")
     counts = {v: sum(r["verdict"] == v for r in results.values()) for v in ORDER}
+    if PRIVATE in out.parents:
+        write_summary(out.name, [f"{stats['execs']:,} pods, {stats['ran']:,} reached the kubelet." if stats else "",
+                                 "Findings: " + (", ".join(f"{n} {v}" for v, n in counts.items() if n) or "none") + "."])
     print("\n" + (", ".join(f"{n} {v}" for v, n in counts.items() if n) or "no findings"))
     print(f"report: {os.path.relpath(out / 'REPORT.md')}")
     if counts["CONFIRMED"] or counts["OTHER SYMPTOM"]:
@@ -562,7 +583,7 @@ def main():
         return self_test()
     stats, status = None, "status"
     if a.cmd == "run":
-        out = (a.out or ROOT / "runs" / time.strftime(f"campaign-%Y%m%d-%H%M%S-{a.status}")).resolve()
+        out = (a.out or private_dir() / time.strftime(f"campaign-%Y%m%d-%H%M%S-{a.status}")).resolve()
         print(f"fuzzing for {a.time}s with {a.jobs} process(es), {a.status} mode, in {os.path.relpath(out)}", flush=True)
         status = a.status
         stats = fuzz(out, a.time, a.jobs, status)

@@ -7,6 +7,7 @@
 #   make fuzz-go      run the native Go fuzzer baseline
 #   make test         regression test on examples/
 #   make watch DIR=…  re-check manifests in DIR every time one is saved
+#   make api-fuzz TIME=60 JOBS=3  fuzz the API server code for every built-in type
 #   make engine TIME=600    fuzz, then verify every new finding on a real cluster
 #   make engine-test  prove the engine tells real findings from false ones
 #   make sim FILES=…  run manifests on a real throwaway kind cluster
@@ -55,7 +56,7 @@ PROTOS := k8s.io/api/core/v1/generated.proto \
 
 GO_SRCS := $(shell find overlay -name '*.go' 2>/dev/null)
 
-.PHONY: setup overlay cli lpm seeds fuzz-lpm fuzz-go test watch engine engine-test sim sim-replay sim-test sim-down clean
+.PHONY: setup overlay cli lpm seeds fuzz-lpm fuzz-go test watch api api-fuzz api-test engine engine-test sim sim-replay sim-test sim-down clean
 
 setup:
 	KUBE_VERSION=$(KUBE_VERSION) LPM_VERSION=$(LPM_VERSION) ./scripts/setup.sh
@@ -124,6 +125,17 @@ test: overlay
 
 watch: cli
 	$(B)/kubefuzz watch $(DIR)
+
+# ---- API server: every built-in type, in-process ---------------------------
+api:
+	./scripts/build-api.sh
+
+api-fuzz: api
+	./scripts/api_fuzz.py --time $(TIME) --jobs $(JOBS)
+
+api-test: api
+	cd private-findings && KUBEFUZZ_API_SEEDS=$(ROOT)/overlay/pkg/kubefuzzapi/testdata/seeds.yaml $(B)/kubefuzz-api.test -test.run Test
+	./scripts/api_fuzz.py --self-test
 
 # ---- Verification engine: fuzz -> triage -> real cluster -> report ---------
 engine: cli lpm seeds
