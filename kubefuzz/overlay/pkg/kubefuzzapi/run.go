@@ -61,10 +61,23 @@ type Result struct {
 
 var noise = regexp.MustCompile(`"[^"]*"|0x[0-9a-f]+|[0-9]+|[0-9a-f]{8}-[0-9a-f-]{27}`)
 
-func finding(kind, typ, step, msg, stack string) Finding {
+// origin drops the frames above the first panic: the crash handlers, which are
+// the same for every bug. Go prints the newest call first and a handler may
+// panic again, so the last panic( line is the original one.
+func origin(stack string) string {
+	if i := strings.LastIndex(stack, "\npanic("); i >= 0 {
+		return stack[i+1:]
+	}
+	return stack
+}
+
+// NewFinding names a finding by the code that failed, so that one bug found
+// through many objects is reported once.
+func NewFinding(kind, typ, step, msg, stack string) Finding {
 	var top []string
+	stack = origin(stack)
 	for _, l := range strings.Split(stack, "\n") {
-		if strings.HasPrefix(l, "k8s.io/") && !strings.Contains(l, "kubefuzzapi.run") && !strings.Contains(l, "kubefuzzapi.Run") && len(top) < 3 {
+		if strings.HasPrefix(l, "k8s.io/") && !strings.Contains(l, "pkg/kubefuzz") && len(top) < 3 {
 			if i := strings.LastIndex(l, "("); i > 0 {
 				l = l[:i]
 			}
@@ -106,7 +119,7 @@ func Run(gvk schema.GroupVersionKind, obj runtime.Object, canary string, update 
 	scheme := legacyscheme.Scheme
 	typ, step := gvk.GroupKind().String(), "encode"
 	report := func(kind, msg, stack string) {
-		res.Findings = append(res.Findings, finding(kind, typ, step, msg, stack))
+		res.Findings = append(res.Findings, NewFinding(kind, typ, step, msg, stack))
 	}
 	defer func() {
 		if r := recover(); r != nil {

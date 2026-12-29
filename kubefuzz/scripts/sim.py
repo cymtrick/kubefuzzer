@@ -72,10 +72,10 @@ class InfraError(Exception):
     pass
 
 
-def run(cmd, stdin=None, timeout=60):
+def run(cmd, stdin=None, timeout=60, **popen):
     try:
         return subprocess.run(cmd, input=stdin, capture_output=True, text=True,
-                              errors="replace", timeout=timeout)
+                              errors="replace", timeout=timeout, **popen)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(cmd, 124, "", f"timed out after {timeout}s")
 

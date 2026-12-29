@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: new, namespace: default, labels: {app: a, ver: v1}}
+spec:
+  priority: 10
+  nodeSelector: {disk: ssd}
+  tolerations: [{key: t, operator: Exists, effect: NoSchedule}]
+  topologySpreadConstraints:
+  - {maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: DoNotSchedule, minDomains: 2, nodeAffinityPolicy: Honor, nodeTaintsPolicy: Honor, matchLabelKeys: [ver], labelSelector: {matchLabels: {app: a}}}
+  - {maxSkew: 2, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: {matchLabels: {app: a}}}
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchExpressions: [{key: disk, operator: In, values: [ssd]}], matchFields: [{key: metadata.name, operator: NotIn, values: [node-z]}]}]}
+      preferredDuringSchedulingIgnoredDuringExecution: [{weight: 10, preference: {matchExpressions: [{key: topology.kubernetes.io/zone, operator: In, values: [z1]}]}}]
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution: [{weight: 5, podAffinityTerm: {topologyKey: topology.kubernetes.io/zone, namespaceSelector: {}, labelSelector: {matchLabels: {app: a}}}}]
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution: [{topologyKey: kubernetes.io/hostname, matchLabelKeys: [ver], labelSelector: {matchExpressions: [{key: x, operator: Exists}]}}]
+  volumes: [{name: d, persistentVolumeClaim: {claimName: data}}, {name: e, emptyDir: {}}]
+  overhead: {cpu: 10m}
+  runtimeClassName: r
+  initContainers: [{name: s, image: i, restartPolicy: Always, resources: {requests: {cpu: 50m}}}]
+  containers: [{name: c, image: i, ports: [{containerPort: 80, hostPort: 8080}], resources: {requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 1Gi}, limits: {cpu: "1"}}}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: big, namespace: default, labels: {app: b}}
+spec: {priority: 100, containers: [{name: c, image: i, resources: {requests: {cpu: 3500m}}}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: old, namespace: default, labels: {app: b}}
+spec: {nodeName: node-a, priority: 0, containers: [{name: c, image: i, ports: [{containerPort: 80, hostPort: 8080}], resources: {requests: {cpu: "3"}}}]}
+status: {phase: Running}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: old2, namespace: default, labels: {app: b}}
+spec: {nodeName: node-b, priority: 0, containers: [{name: c, image: i, resources: {requests: {cpu: "3"}}}]}
+status: {phase: Running}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: data, namespace: default, annotations: {pv.kubernetes.io/bind-completed: "yes"}}
+spec: {accessModes: [ReadWriteOnce], volumeName: pv, storageClassName: s, resources: {requests: {storage: 1Gi}}}
+status: {phase: Bound}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: pv}
+spec:
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteOnce]
+  storageClassName: s
+  csi: {driver: d, volumeHandle: h}
+  claimRef: {apiVersion: v1, kind: PersistentVolumeClaim, name: data, namespace: default, uid: 00000000-0000-0000-0000-000000000005}
+  nodeAffinity: {required: {nodeSelectorTerms: [{matchExpressions: [{key: topology.kubernetes.io/zone, operator: In, values: [z1, z2]}]}]}}
+status: {phase: Bound}
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: {name: s}
+provisioner: d
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: b, namespace: default}
+spec: {minAvailable: 1, selector: {matchLabels: {app: b}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: a, namespace: default}
+spec: {selector: {app: a}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Node
+metadata: {name: node-a, labels: {kubernetes.io/hostname: node-a, topology.kubernetes.io/zone: z1, disk: ssd}}
+spec: {taints: []}
+status:
+  capacity: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  allocatable: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  conditions: [{type: Ready, status: "True"}]
+  addresses: [{type: InternalIP, address: 192.168.0.2}]
+  images: [{names: ["i:latest"], sizeBytes: 100000000}]
+---
+apiVersion: v1
+kind: Node
+metadata: {name: node-b, labels: {kubernetes.io/hostname: node-b, topology.kubernetes.io/zone: z2, disk: ssd}}
+spec: {taints: [{key: t, effect: NoSchedule}]}
+status:
+  capacity: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  allocatable: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  conditions: [{type: Ready, status: "True"}]
+  addresses: [{type: InternalIP, address: 192.168.0.3}]
+  images: [{names: ["i:latest"], sizeBytes: 100000000}]

@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: Service
+metadata: {name: a, namespace: default, annotations: {service.kubernetes.io/topology-mode: Auto}}
+spec:
+  selector: {app: a}
+  trafficDistribution: PreferClose
+  ports: [{name: http, port: 80, targetPort: http}, {name: dns, port: 53, protocol: UDP, targetPort: dns}]
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: p1, namespace: default, labels: {app: a}}
+spec: {nodeName: node-a, hostname: p1, subdomain: a, containers: [{name: c, image: i, ports: [{name: http, containerPort: 80}, {name: dns, containerPort: 53, protocol: UDP}]}]}
+status: {phase: Running, podIP: 10.0.0.1, podIPs: [{ip: 10.0.0.1}], conditions: [{type: Ready, status: "True"}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: p2, namespace: default, labels: {app: a}}
+spec: {nodeName: node-a, hostname: p2, subdomain: a, containers: [{name: c, image: i, ports: [{name: http, containerPort: 80}, {name: dns, containerPort: 53, protocol: UDP}]}]}
+status: {phase: Running, podIP: 10.0.0.2, podIPs: [{ip: 10.0.0.2}], conditions: [{type: Ready, status: "False"}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: p3, namespace: default, labels: {app: a}}
+spec: {nodeName: node-a, hostname: p3, subdomain: a, containers: [{name: c, image: i, ports: [{name: http, containerPort: 80}, {name: dns, containerPort: 53, protocol: UDP}]}]}
+status: {phase: Failed, podIP: 10.0.0.3, podIPs: [{ip: 10.0.0.3}], conditions: [{type: Ready, status: "False"}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: p4, namespace: default, labels: {app: a}}
+spec: {nodeName: node-a, hostname: p4, subdomain: a, containers: [{name: c, image: i, ports: [{name: http, containerPort: 80}, {name: dns, containerPort: 53, protocol: UDP}]}]}
+status: {phase: Running, podIP: 10.0.0.4, podIPs: [{ip: 10.0.0.4}], conditions: [{type: Ready, status: "True"}]}
+---
+apiVersion: v1
+kind: Node
+metadata: {name: node-a, labels: {kubernetes.io/hostname: node-a, topology.kubernetes.io/zone: z1, disk: ssd}}
+spec: {taints: []}
+status:
+  capacity: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  allocatable: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  conditions: [{type: Ready, status: "True"}]
+  addresses: [{type: InternalIP, address: 192.168.0.2}]
+  images: [{names: ["i:latest"], sizeBytes: 100000000}]
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata: {name: a-x, namespace: default, labels: {kubernetes.io/service-name: a, endpointslice.kubernetes.io/managed-by: endpointslice-controller.k8s.io}}
+addressType: IPv4
+endpoints: [{addresses: [10.0.0.9]}]
+ports: [{name: http, port: 81}]

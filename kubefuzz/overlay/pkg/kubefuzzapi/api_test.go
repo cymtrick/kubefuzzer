@@ -22,13 +22,11 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
-	"fmt"
 	"io"
 	"math/rand"
 	"os"
-	"path/filepath"
 	"sort"
-	"sync"
+	"strings"
 	"testing"
 	"time"
 
@@ -132,40 +130,25 @@ func TestMutateIsDeterministic(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------- fuzz ---
-
-type count struct{ Tried, Accepted, Findings int }
-
-type recorder struct {
-	sync.Mutex
-	dir    string
-	counts map[string]*count
-	last   time.Time
-}
-
-// flush writes this worker's numbers; the coordinator kills workers at the end.
-func (r *recorder) flush(force bool) {
-	if !force && time.Since(r.last) < time.Second {
+func TestVariants(t *testing.T) {
+	collect := func() (all []string) {
+		Variants(20, 4, 1, []byte("abcdefgh"), nil, func(s, u []byte) { all = append(all, string(s)+"|"+string(u)) })
 		return
 	}
-	r.last = time.Now()
-	b, _ := json.Marshal(r.counts)
-	tmp := filepath.Join(r.dir, fmt.Sprintf(".stats-%d", os.Getpid()))
-	if os.WriteFile(tmp, b, 0o600) == nil {
-		_ = os.Rename(tmp, filepath.Join(r.dir, fmt.Sprintf("stats-%d.json", os.Getpid())))
+	a := collect()
+	if len(a) != 20 || a[0] != "abcdefgh|" || strings.Join(a, "") != strings.Join(collect(), "") {
+		t.Errorf("not 20 repeatable variants that start with the input: %q", a)
+	}
+	distinct := map[string]bool{}
+	for _, v := range a {
+		distinct[v] = true
+	}
+	if len(distinct) != 20 {
+		t.Errorf("only %d of 20 are different", len(distinct))
 	}
 }
 
-// save keeps the first object of each finding.
-func (r *recorder) save(f Finding, object, script, update []byte) {
-	dir := filepath.Join(r.dir, "findings", f.Kind+"-"+f.Signature)
-	if os.MkdirAll(filepath.Dir(dir), 0o700) != nil || os.Mkdir(dir, 0o700) != nil {
-		return // already known
-	}
-	_ = os.WriteFile(filepath.Join(dir, "object.json"), object, 0o600)
-	b, _ := json.MarshalIndent(map[string]interface{}{"finding": f, "script": script, "update": update}, "", "  ")
-	_ = os.WriteFile(filepath.Join(dir, "report.json"), b, 0o600)
-}
+// ---------------------------------------------------------------- fuzz ---
 
 // FuzzAPI mutates valid objects of every type. Findings are saved in
 // $KUBEFUZZ_API_OUT and do not stop the fuzzer.
@@ -177,7 +160,7 @@ func FuzzAPI(f *testing.F) {
 		// Random edits for every type, so that none depends on the fuzzer
 		// growing a script from nothing.
 		rnd := rand.New(rand.NewSource(int64(i)))
-		for n := 0; n < 16; n++ {
+		for n := 0; n < 2; n++ {
 			script, update := make([]byte, 4*(1+n%6)), make([]byte, 8)
 			rnd.Read(script)
 			rnd.Read(update)
@@ -190,28 +173,30 @@ func FuzzAPI(f *testing.F) {
 	}
 	canary := os.Getenv("KUBEFUZZ_CANARY_WORD")
 	var extra []string
-	if canary != "" {
-		extra = []string{canary}
+	for i := 0; canary != "" && i < 20; i++ { // often enough for a short self-test
+		extra = append(extra, canary)
 	}
-	rec := &recorder{dir: out, counts: map[string]*count{}}
-	f.Fuzz(func(t *testing.T, typ uint8, script, update []byte) {
+	rec := NewRecorder(out)
+	export := os.Getenv("KUBEFUZZ_API_EXPORT")
+	one := func(typ uint8, script, update []byte) {
 		s := seeds[int(typ)%len(seeds)]
 		obj := s.obj.DeepCopyObject()
 		Mutate(obj, script, extra)
 		watchdog := time.AfterFunc(5*time.Second, func() {
 			b, _ := json.Marshal(obj)
-			rec.save(finding("timeout", s.gvk.GroupKind().String(), "", "no result after 5 s", ""), b, script, update)
+			rec.Save(NewFinding("timeout", s.gvk.GroupKind().String(), "", "no result after 5 s", ""), b, script, update)
 		})
 		res := Run(s.gvk, obj, canary, func(o runtime.Object) { Mutate(o, update, extra) })
 		watchdog.Stop()
 		rec.Lock()
 		defer rec.Unlock()
-		name := s.gvk.GroupKind().String()
-		c := rec.counts[name]
-		if c == nil {
-			c = &count{}
-			rec.counts[name] = c
+		if export != "" && res.Accepted { // for the real cluster, see scripts/cluster_fuzz.py
+			if f, err := os.OpenFile(export, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
+				_, _ = f.Write(append(res.Object, '\n'))
+				_ = f.Close()
+			}
 		}
+		c := rec.Count(s.gvk.GroupKind().String())
 		c.Tried++
 		if res.Accepted {
 			c.Accepted++
@@ -219,8 +204,11 @@ func FuzzAPI(f *testing.F) {
 		c.Findings += len(res.Findings)
 		sort.Slice(res.Findings, func(i, j int) bool { return res.Findings[i].Signature < res.Findings[j].Signature })
 		for _, fd := range res.Findings {
-			rec.save(fd, res.Object, script, update)
+			rec.Save(fd, res.Object, script, update)
 		}
-		rec.flush(false)
+		rec.Flush()
+	}
+	f.Fuzz(func(t *testing.T, typ uint8, script, update []byte) {
+		Variants(64, 4, typ, script, update, func(script, update []byte) { one(typ, script, update) })
 	})
 }

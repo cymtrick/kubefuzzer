@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: a, namespace: default}
+spec:
+  updateStrategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 1}}
+  selector: {matchLabels: {app: a}}
+  template:
+    metadata: {labels: {app: a}}
+    spec:
+      nodeSelector: {disk: ssd}
+      tolerations: [{key: t, operator: Exists}]
+      affinity: {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchExpressions: [{key: disk, operator: In, values: [ssd]}]}]}}}
+      containers: [{name: c, image: i}]
+---
+apiVersion: v1
+kind: Node
+metadata: {name: node-a, labels: {kubernetes.io/hostname: node-a, topology.kubernetes.io/zone: z1, disk: ssd}}
+spec: {taints: []}
+status:
+  capacity: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  allocatable: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  conditions: [{type: Ready, status: "True"}]
+  addresses: [{type: InternalIP, address: 192.168.0.2}]
+  images: [{names: ["i:latest"], sizeBytes: 100000000}]
+---
+apiVersion: v1
+kind: Node
+metadata: {name: node-b, labels: {kubernetes.io/hostname: node-b, topology.kubernetes.io/zone: z2, disk: ssd}}
+spec: {taints: [{key: t, effect: NoSchedule}]}
+status:
+  capacity: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  allocatable: {cpu: "4", memory: 8Gi, pods: "10", ephemeral-storage: 20Gi}
+  conditions: [{type: Ready, status: "True"}]
+  addresses: [{type: InternalIP, address: 192.168.0.3}]
+  images: [{names: ["i:latest"], sizeBytes: 100000000}]

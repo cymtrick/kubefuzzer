@@ -1,0 +1,15 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: a, namespace: default}
+spec:
+  parallelism: 3
+  completions: 4
+  completionMode: Indexed
+  backoffLimitPerIndex: 1
+  maxFailedIndexes: 2
+  podReplacementPolicy: Failed
+  activeDeadlineSeconds: 100000000
+  ttlSecondsAfterFinished: 10
+  podFailurePolicy: {rules: [{action: FailIndex, onExitCodes: {containerName: c, operator: In, values: [42]}}, {action: Ignore, onPodConditions: [{type: DisruptionTarget, status: "True"}]}]}
+  successPolicy: {rules: [{succeededIndexes: 0-1, succeededCount: 1}]}
+  template: {spec: {restartPolicy: Never, containers: [{name: c, image: i}]}}

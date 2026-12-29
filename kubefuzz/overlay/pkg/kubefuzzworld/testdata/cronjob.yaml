@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: a, namespace: default}
+spec:
+  schedule: "* * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Replace
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 0
+  jobTemplate: {metadata: {labels: {from: cron}}, spec: {template: {spec: {restartPolicy: Never, containers: [{name: c, image: i}]}}}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: a-1
+  namespace: default
+  ownerReferences: [{apiVersion: batch/v1, kind: CronJob, name: a, uid: 00000000-0000-0000-0000-000000000001, controller: true}]
+spec: {template: {spec: {restartPolicy: Never, containers: [{name: c, image: i}]}}}
+status: {startTime: "2026-01-02T00:00:00Z", completionTime: "2026-01-02T00:01:00Z", conditions: [{type: Complete, status: "True"}]}

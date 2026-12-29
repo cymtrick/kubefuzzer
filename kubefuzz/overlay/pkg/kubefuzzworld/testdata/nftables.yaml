@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: Service
+metadata: {name: a, namespace: default}
+spec:
+  type: LoadBalancer
+  sessionAffinity: ClientIP
+  externalTrafficPolicy: Local
+  internalTrafficPolicy: Cluster
+  healthCheckNodePort: 30999
+  externalIPs: [1.2.3.4]
+  loadBalancerSourceRanges: [10.0.0.0/8]
+  ports: [{name: http, port: 80, nodePort: 30080}, {name: dns, port: 53, protocol: UDP, nodePort: 30053}]
+status: {loadBalancer: {ingress: [{ip: 5.6.7.8, ipMode: VIP}]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: b, namespace: default}
+spec: {type: NodePort, trafficDistribution: PreferClose, ports: [{name: http, port: 80, nodePort: 30081}]}
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata: {name: a-1, namespace: default, labels: {kubernetes.io/service-name: a}}
+addressType: IPv4
+endpoints:
+- {addresses: [10.0.0.1], nodeName: node-a, zone: z1, conditions: {ready: true, serving: true, terminating: false}, hints: {forZones: [{name: z1}]}}
+- {addresses: [10.0.0.2], nodeName: node-b, zone: z2, conditions: {ready: false, serving: true, terminating: true}}
+ports: [{name: http, port: 8080}, {name: dns, port: 53, protocol: UDP}]
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata: {name: b-1, namespace: default, labels: {kubernetes.io/service-name: b}}
+addressType: IPv4
+endpoints: [{addresses: [10.0.0.3], nodeName: node-b}]
+ports: [{name: http, port: 8080}]

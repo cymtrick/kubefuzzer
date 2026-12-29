@@ -80,7 +80,7 @@ Verified on kind v1.37.0: `findings-confirmed/status-update-aborted/fuzzer-input
 and the `runs/make-check` crash input both end as STUCK with "Status update on pod
 aborted" in the kubelet log.
 
-## API server fuzzing: every built-in type
+## Fuzzing the other components
 
 `docs/SPEC.md` describes the plan to fuzz all components, `docs/TASKS.md` its
 state. The first stage runs objects of 61 types through the API server's own
@@ -90,6 +90,27 @@ create and update code, in-process:
 make api-test                 # unit tests, and a planted panic must be found
 make api-fuzz TIME=60 JOBS=3  # one run, then exit
 ```
+
+The scheduler, seven controllers (Deployment, ReplicaSet, StatefulSet, DaemonSet,
+Job, CronJob, EndpointSlice) and kube-proxy (iptables, nftables) have a fuzzer too.
+It edits small sets of objects, passes them through the same API server code, and
+gives them to the real component, which runs on a fake client:
+
+```sh
+make world-test                 # unit tests, and two planted panics must be found
+make world-fuzz TIME=60 JOBS=3
+```
+
+`make security-fuzz` looks for security bugs that are not crashes: pods that the
+`baseline` or `restricted` Pod Security level should refuse, but allows. Each pod
+passes the API server's validation and the real admission code, on create, update,
+ephemeral containers and resize. A separate judge then checks the settings that the
+kubelet would really give each container. `make security-test` turns off every
+check of the policy in turn, and the fuzzer must notice.
+
+`make cluster-fuzz` gives the valid objects to a real kind cluster, in batches,
+and splits a batch that crashes a component down to the object. Its logic is
+tested without a cluster. **It has not run on a real cluster yet.**
 
 **Findings are private.** Both engines write to `private-findings/`, which git
 ignores, because a finding may be a vulnerability. Only numbers go to

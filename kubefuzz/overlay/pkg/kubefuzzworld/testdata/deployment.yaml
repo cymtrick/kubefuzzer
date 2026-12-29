@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: a, namespace: default}
+spec:
+  replicas: 3
+  revisionHistoryLimit: 1
+  progressDeadlineSeconds: 600
+  strategy: {type: RollingUpdate, rollingUpdate: {maxSurge: 25%, maxUnavailable: 1}}
+  selector: {matchLabels: {app: a}}
+  template: {metadata: {labels: {app: a}}, spec: {containers: [{name: c, image: i, ports: [{name: http, containerPort: 80}], resources: {requests: {cpu: 100m, memory: 64Mi}}}]}}
+---
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: a-old
+  namespace: default
+  labels: {app: a, pod-template-hash: old}
+  annotations: {deployment.kubernetes.io/revision: "1", deployment.kubernetes.io/desired-replicas: "3", deployment.kubernetes.io/max-replicas: "4"}
+  ownerReferences: [{apiVersion: apps/v1, kind: Deployment, name: a, uid: 00000000-0000-0000-0000-000000000001, controller: true}]
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: a, pod-template-hash: old}}
+  template: {metadata: {labels: {app: a, pod-template-hash: old}}, spec: {containers: [{name: c, image: old}]}}
+status: {replicas: 2, readyReplicas: 2, availableReplicas: 2}
